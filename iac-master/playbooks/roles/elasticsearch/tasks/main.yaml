@@ -1,0 +1,5 @@
+- name: Elasticsearch
+  ansible.builtin.import_tasks: elasticsearch.yaml
+
+- name: Kibana
+  ansible.builtin.import_tasks: kibana.yaml

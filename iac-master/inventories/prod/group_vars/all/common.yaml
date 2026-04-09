@@ -1,0 +1,8 @@
+common_proxy_env:
+  dummy_proxy: placeholder
+  # http_proxy: http://proxy.npfpens.ru:3128
+  # https_proxy: http://proxy.npfpens.ru:3128
+  # no_proxy: localhost,127.0.0.1,.local,.svc,.pod
+  # HTTP_PROXY: http://proxy.npfpens.ru:3128
+  # HTTPS_PROXY: http://proxy.npfpens.ru:3128
+  # NO_PROXY: localhost,127.0.0.1,.local,.svc,.pod

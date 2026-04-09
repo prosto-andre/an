@@ -1,0 +1,24 @@
+- name: Apply common role
+  hosts: nexus
+  roles:
+    - common
+
+- name: Install and configure Nexus OSS
+  hosts: nexus
+  become: yes
+  environment: "{{ common_proxy_env }}"
+  pre_tasks:
+    - name: Be sure rsync is installed
+      ansible.builtin.package:
+        name: rsync
+        state: present
+  roles:
+    - role: geerlingguy.java
+      java_packages: "{{ nexus_java_packages }}"
+      tags: geerlingguy.java
+    - role: geerlingguy.apache
+      apache_create_vhosts: yes
+      apache_remove_default_vhost: true
+      tags: geerlingguy.apache
+    - role: ansible-ThoTeam.nexus3-oss
+      tags: ansible-ThoTeam.nexus3-oss

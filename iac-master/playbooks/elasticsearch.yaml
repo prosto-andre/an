@@ -1,0 +1,10 @@
+- name: Apply common role
+  hosts: nfs
+  roles:
+    - common
+
+- name: Apply elasticsearch role
+  hosts: elasticsearch
+  environment: "{{ common_proxy_env }}"
+  roles:
+    - role: elasticsearch

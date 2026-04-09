@@ -1,0 +1,107 @@
+# Main configuration
+nexus_version: "3.75.1-01"
+nexus_timezone: "Europe/Moscow"
+nexus_download_url: "http://download.sonatype.com/nexus/3"
+nexus_download_ssl_verify: false
+nexus_admin_password: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          39623065363634356437643937303137396530383762633063316139633837393761396562373535
+          3862383331356363333561663466643664616334363539380a623064613935383630383336666464
+          62643465333037656664336331316638663030666532373233366131313831616139353363666163
+          3530383666373865370a303065383638373537653632333438386133326539343134623338303364
+          66653363636437656564393666643733356263653562333231353538393165383366
+nexus_anonymous_access: true
+nexus_public_hostname: "nexus-app.rp.local"
+nexus_public_scheme: https
+
+# Apache proxy
+httpd_setup_enable: true
+httpd_default_admin_email: Aleksandr.Mezentsev@npfpens.ru
+httpd_ssl_certificate_file: "{{ nexus_installation_dir }}/nexus-{{ nexus_version }}/etc/ssl/nexus.crt"
+httpd_ssl_certificate_key_file: "{{ nexus_installation_dir }}/nexus-{{ nexus_version }}/etc/ssl/nexus.key"
+httpd_copy_ssl_files: false
+
+# LDAP
+nexus_ldap_realm: true
+ldap_connections:
+  - ldap_name: LDAP
+    ldap_protocol: ldap
+    ldap_hostname: rp-dc01.rp.local
+    ldap_port: 389
+    ldap_auth: 'simple'
+    ldap_auth_username: "CN=svc.ldap.reader,OU=Technical_accounts,DC=rp,DC=local"
+    ldap_auth_password: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          31643466633463633961313466353366373933353235623230613064623438363261343863633566
+          6430303033373431373937376538633736303635633639620a616264613165646433376632303430
+          34363031646463383264366364363733386133623835613733366166663138396431343337383861
+          6331666539353638310a653966316136653838666162646462303833333039633439663336613635
+          33346330393931373432323962316637356433343131656334616630383432373732
+    ldap_search_base: "dc=rp,dc=local"
+    ldap_user_base_dn: "ou=Staff"
+    ldap_user_object_class: user
+    ldap_user_id_attribute: sAMAccountName
+    ldap_user_real_name_attribute: cn
+    ldap_user_email_attribute: mail
+    ldap_user_subtree: true
+    ldap_map_groups_as_roles: true
+    ldap_map_groups_as_roles_type: dynamic
+    ldap_user_memberof_attribute: memberOf
+
+# Roles
+nexus_roles:
+  - id: "SG. Gitlab"
+    name: gitlabers
+    description: All gitlab users
+    privileges:
+      - all-repos-read
+      - nx-search-read
+    roles: []
+
+# Docker repo
+nexus_config_docker: true
+nexus_docker_bearer_token_realm: true
+nexus_repos_docker_hosted:
+  - name: docker-hosted
+    http_port: "{{ nexus_docker_hosted_port }}"
+    v1_enabled: true
+  - name: docker-k8s
+    http_port: 9083
+    blob_store: default
+    v1_enabled: false
+    write_policy: allow_once
+    allow_redeploy_latest: true
+    force_basic_auth: false
+
+# Raw repo
+nexus_config_raw: true
+nexus_repos_raw_hosted:
+  - name: raw-internal
+    version_policy: release
+    write_policy: allow_once
+  - name: raw-k8s
+    version_policy: release
+    write_policy: allow_once
+
+# Helm repo
+nexus_config_helm: true
+nexus_repos_helm_hosted:
+  - name: helm-k8s
+
+# geerlingguy.java
+nexus_java_packages: java-17-openjdk
+
+# geerlingguy.apache
+apache_vhosts_ssl:
+  - servername: "docker-k8s.{{ nexus_public_hostname }}"
+    certificate_file: /etc/pki/tls/certs/nexus.vm.crt
+    certificate_key_file: /etc/pki/tls/private/nexus.vm.key
+    extra_parameters: |
+      ServerAdmin Aleksandr.Mezentsev@npfpens.ru
+      AllowEncodedSlashes NoDecode
+      ProxyRequests Off
+      ProxyPreserveHost On
+      ProxyTimeout 300
+      ProxyPass / http://127.0.0.1:8081/repository/docker-k8s/ nocanon
+      ProxyPassReverse / http://127.0.0.1:8081/repository/docker-k8s/
+      RequestHeader set X-Forwarded-Proto "https"

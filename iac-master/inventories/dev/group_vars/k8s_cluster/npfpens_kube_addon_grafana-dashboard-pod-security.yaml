@@ -1,0 +1,182 @@
+npfpens_kube_addon_grafana-dashboard-pod-security: |-
+  apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    name: grafana-dashboard-pod-security
+    namespace: monitoring
+    labels:
+      grafana_dashboard: "1"
+  data:
+    npfpens_kube_addon_grafana-dashboard-pod-security.json: |-
+      {
+        "annotations": {
+          "list": [
+            {
+              "builtIn": 1,
+              "datasource": {
+                "type": "grafana",
+                "uid": "-- Grafana --"
+              },
+              "enable": true,
+              "hide": true,
+              "iconColor": "rgba(0, 211, 255, 1)",
+              "name": "Annotations & Alerts",
+              "target": {
+                "limit": 100,
+                "matchAny": false,
+                "tags": [],
+                "type": "dashboard"
+              },
+              "type": "dashboard"
+            }
+          ]
+        },
+        "description": "Pod security standards processing metrics",
+        "editable": true,
+        "fiscalYearStartMonth": 0,
+        "graphTooltip": 0,
+        "links": [],
+        "panels": [
+          {
+            "datasource": {
+              "type": "victoriametrics-datasource",
+              "uid": "${DS}"
+            },
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "palette-classic"
+                },
+                "custom": {
+                  "axisBorderShow": false,
+                  "axisCenteredZero": false,
+                  "axisColorMode": "text",
+                  "axisLabel": "",
+                  "axisPlacement": "auto",
+                  "barAlignment": 0,
+                  "drawStyle": "line",
+                  "fillOpacity": 0,
+                  "gradientMode": "none",
+                  "hideFrom": {
+                    "legend": false,
+                    "tooltip": false,
+                    "viz": false
+                  },
+                  "insertNulls": false,
+                  "lineInterpolation": "linear",
+                  "lineWidth": 1,
+                  "pointSize": 5,
+                  "scaleDistribution": {
+                    "type": "linear"
+                  },
+                  "showPoints": "auto",
+                  "spanNulls": false,
+                  "stacking": {
+                    "group": "A",
+                    "mode": "none"
+                  },
+                  "thresholdsStyle": {
+                    "mode": "off"
+                  }
+                },
+                "mappings": [],
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              "overrides": []
+            },
+            "gridPos": {
+              "h": 10,
+              "w": 24,
+              "x": 0,
+              "y": 0
+            },
+            "id": 1,
+            "options": {
+              "legend": {
+                "calcs": [],
+                "displayMode": "list",
+                "placement": "bottom",
+                "showLegend": true
+              },
+              "tooltip": {
+                "mode": "single",
+                "sort": "none"
+              }
+            },
+            "targets": [
+              {
+                "datasource": {
+                  "type": "victoriametrics-datasource",
+                  "uid": "${DS}"
+                },
+                "editorMode": "builder",
+                "expr": "pod_security_evaluations_total",
+                "legendFormat": "Evaluation({{'{{'}}decision{{'}}'}}:{{'{{'}}resource{{'}}'}}:{{'{{'}}request_operation{{'}}'}})",
+                "range": true,
+                "refId": "A"
+              },
+              {
+                "datasource": {
+                  "type": "victoriametrics-datasource",
+                  "uid": "${DS}"
+                },
+                "editorMode": "builder",
+                "expr": "pod_security_exemptions_total",
+                "hide": false,
+                "legendFormat": "Exemption({{'{{'}}resource{{'}}'}}:{{'{{'}}request_operation{{'}}'}})",
+                "range": true,
+                "refId": "B"
+              }
+            ],
+            "title": "Pod security conformance",
+            "type": "timeseries"
+          }
+        ],
+        "schemaVersion": 39,
+        "tags": [
+          "security"
+        ],
+        "templating": {
+          "list": [
+            {
+              "current": {
+                "selected": false,
+                "text": "VictoriaMetrics",
+                "value": "P4169E866C3094E38"
+              },
+              "hide": 0,
+              "includeAll": false,
+              "multi": false,
+              "name": "DS",
+              "options": [],
+              "query": "victoriametrics-datasource",
+              "refresh": 1,
+              "regex": "",
+              "skipUrlSync": false,
+              "type": "datasource"
+            }
+          ]
+        },
+        "time": {
+          "from": "now-3h",
+          "to": "now"
+        },
+        "timepicker": {},
+        "timezone": "browser",
+        "title": "Pod security",
+        "uid": "P7Z5GzKKz",
+        "version": 0,
+        "weekStart": ""
+      }

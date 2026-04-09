@@ -1,0 +1,6 @@
+- name: Deploy nginx configs
+  hosts: nginx
+  become: true
+
+  roles:
+    - nginx
