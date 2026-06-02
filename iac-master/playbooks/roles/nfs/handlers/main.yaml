@@ -1,7 +1,0 @@
-- name: Restart nfs-server
-  become: true
-  ansible.builtin.service:
-    name: nfs-server
-    state: restarted
-    enabled: true
-  listen: restart-nfs-server

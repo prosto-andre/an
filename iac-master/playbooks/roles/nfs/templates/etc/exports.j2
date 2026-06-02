@@ -1,9 +1,0 @@
-# {{ ansible_managed }}
-
-{% if nfs_exports is defined %}
-{%   for export in nfs_exports %}
-{%     for access in export['access'] %}
-{{ export['path'] }} {{ access['hostname'] }}({{ access['options'] | join(',') }})
-{%     endfor %}
-{%   endfor %}
-{% endif %}

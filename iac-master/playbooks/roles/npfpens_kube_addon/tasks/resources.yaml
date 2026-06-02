@@ -1,9 +1,0 @@
-- name: Be sure addon resources installed
-  become: true
-  run_once: true
-  delegate_to: "{{ _active_control_plane_nodes[0] }}"
-  ansible.builtin.shell: "set -o pipefail && \
-                          echo '{{ item }}' | /usr/local/bin/kubectl --kubeconfig=/etc/kubernetes/admin.conf apply -f -"
-  register: kubectlapply
-  changed_when: kubectlapply.rc == 0
-  loop: "{{ npfpens_kube_addon_list.resources }}"

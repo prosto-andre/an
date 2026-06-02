@@ -1,9 +1,0 @@
-- name: Common | Apply role
-  hosts: k8s_cluster
-  roles:
-    - common
-- name: Kubespray | Reset
-  ansible.builtin.import_playbook: /kubespray/reset.yml
-- name: Reboot after reset
-  hosts: k8s_cluster
-  ansible.builtin.reboot:

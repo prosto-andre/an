@@ -1,8 +1,0 @@
-- name: Copy nginx configs
-  copy:
-    src: conf.d/
-    dest: /etc/nginx/conf.d/http/servers/
-    owner: root
-    group: root
-    mode: "0644"
-  notify: reload nginx

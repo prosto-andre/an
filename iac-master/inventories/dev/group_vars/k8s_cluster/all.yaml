@@ -1,8 +1,0 @@
-# Kubespray variables
-## Check https://github.com/kubernetes-sigs/kubespray/blob/master/docs/ansible/vars.md and https://github.com/kubernetes-sigs/kubespray/tree/master/inventory/sample/group_vars for more info
-upstream_dns_servers:
-  - 10.91.23.16
-  - 10.91.23.15
-skip_http_proxy_on_os_packages: true
-kube_read_only_port: 10255 # Used by VictoriaMetrics addon for monitoring
-helm_version: v3.14.2

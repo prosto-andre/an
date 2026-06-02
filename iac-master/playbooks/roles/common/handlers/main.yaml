@@ -1,6 +1,0 @@
-- name: Common | Update CA trust
-  become: true
-  ansible.builtin.command: update-ca-trust
-  listen: update-ca-trust
-  register: updatecatrust
-  changed_when: updatecatrust.rc != 0

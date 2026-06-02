@@ -1,8 +1,0 @@
-- name: Common | Apply role
-  hosts: k8s_cluster
-  check_mode: true
-  roles:
-    - common
-
-- name: Kubespray | Upgrade Cluster
-  ansible.builtin.import_playbook: /kubespray/upgrade-cluster.yml
