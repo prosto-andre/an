@@ -1,0 +1,68 @@
+- name: Be sure addons configuration valid (npfpens_kube_addon_list.manifests variable)
+  ansible.builtin.fail:
+    msg: "ERR: `npfpens_kube_addon_list.manifests` variable invalid in {{ inventory_dir }}.\
+          Please set value in accordance with {{ role_path }}/defaults/main.yaml"
+  when: (item.url is not defined and item.var is not defined) or item.namespace is not defined
+  loop: "{{ npfpens_kube_addon_list.manifests }}"
+
+- name: Be sure plain manifests files exists
+  become: true
+  run_once: true
+  delegate_to: "{{ _active_control_plane_nodes[0] }}"
+  ansible.builtin.template:
+    src: manifest.yaml.j2
+    dest: "/etc/kubernetes/npfpens_kube_addon.d/{{ item.var | ansible.builtin.b64encode }}.yaml"
+    mode: "0600"
+    owner: root
+  vars:
+    _npfpens_kube_addon_content: "{{ lookup('vars', item.var) }}"
+  when: item.var is defined
+  loop: "{{ npfpens_kube_addon_list.manifests }}"
+  register: plainmanifestfiles
+
+- name: Be sure url manifests files exists
+  become: true
+  run_once: true
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "/etc/kubernetes/npfpens_kube_addon.d/{{ item.url | ansible.builtin.urlsplit('path') | ansible.builtin.basename }}"
+    mode: '0440'
+    validate_certs: "{{ not item.insecure | bool }}"
+  when: item.url is defined
+  loop: "{{ npfpens_kube_addon_list.manifests }}"
+  register: urlmanifestfiles
+
+- name: Be sure addon plain manifests installed from urls
+  become: true
+  run_once: true
+  environment: "{{ common_proxy_env }}"
+  ansible.builtin.shell: "set -o pipefail && \
+                          /usr/local/bin/kubectl --kubeconfig=/etc/kubernetes/admin.conf create namespace {{ item.namespace }} --dry-run=client -o yaml | \
+                          /usr/local/bin/kubectl --kubeconfig=/etc/kubernetes/admin.conf apply -f - && \
+                          /usr/local/bin/kubectl --kubeconfig=/etc/kubernetes/admin.conf apply -f /etc/kubernetes/npfpens_kube_addon.d/{{ item.url | ansible.builtin.urlsplit('path') | ansible.builtin.basename }}"
+  register: kubectlapply
+  changed_when: kubectlapply.rc == 0
+  when: item.url is defined
+  loop: "{{ npfpens_kube_addon_list.manifests }}"
+
+- name: Be sure addon plain manifests installed from variables
+  become: true
+  run_once: true
+  environment: "{{ common_proxy_env }}"
+  ansible.builtin.command: "/usr/local/bin/kubectl --kubeconfig=/etc/kubernetes/admin.conf apply -f \
+                            /etc/kubernetes/npfpens_kube_addon.d/{{ item.var | ansible.builtin.b64encode }}.yaml"
+  register: kubectlapply
+  changed_when: kubectlapply.rc == 0
+  when: item.var is defined
+  loop: "{{ npfpens_kube_addon_list.manifests }}"
+
+- name: Be sure manifest namespaces set to Privileged PSS if needed
+  become: true
+  run_once: true
+  environment: "{{ common_proxy_env }}"
+  ansible.builtin.command: "/usr/local/bin/kubectl --kubeconfig=/etc/kubernetes/admin.conf label ns {{ item.namespace }} pod-security.kubernetes.io/enforce=privileged"
+  register: kubectlapply
+  changed_when: kubectlapply.rc == 0
+  when: item.privileged is defined and item.privileged
+  loop: "{{ npfpens_kube_addon_list.manifests }}"
+

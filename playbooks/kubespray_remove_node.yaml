@@ -1,0 +1,7 @@
+- name: Common | Apply role
+  hosts: k8s_cluster
+  check_mode: true
+  roles:
+    - common
+- name: Kubespray | Remove node
+  ansible.builtin.import_playbook: /kubespray/remove-node.yml

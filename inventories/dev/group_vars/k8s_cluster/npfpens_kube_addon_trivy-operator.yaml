@@ -1,0 +1,19 @@
+npfpens_kube_addon_trivy-operator: |
+  global:
+    image:
+      registry: docker-k8s.nexus-app.rp.local
+  trivyOperator:
+    image:
+      registry: docker-k8s.nexus-app.rp.local
+    scanJobTolerations:
+      - key: "node-role.kubernetes.io/control-plane"
+        operator: "Exists"
+        effect: "NoSchedule"
+  serviceMonitor:
+    enabled: true
+  trivy:
+    ignoreUnfixed: true
+  operator:
+    metricsVulnIdEnabled: true
+  compliance:
+    cron: "0 8,15 * * 1-5"

@@ -1,0 +1,27 @@
+- name: Be sure proxy certificate copied
+  become: true
+  notify: update-ca-trust
+  ansible.builtin.copy:
+    src: /etc/pki/ca-trust/source/anchors/proxy.pem
+    dest: /etc/pki/ca-trust/source/anchors/proxy.pem
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Be sure fs.inotify.max_user_watches are set # https://bugzilla.redhat.com/show_bug.cgi?id=1735661
+  become: true
+  ansible.posix.sysctl:
+    name: fs.inotify.max_user_watches
+    value: '65536'
+    sysctl_set: true
+    state: present
+    reload: true
+
+- name: Be sure fs.inotify.max_user_instances are set # https://bugzilla.redhat.com/show_bug.cgi?id=1735661
+  become: true
+  ansible.posix.sysctl:
+    name: fs.inotify.max_user_instances
+    value: '8192'
+    sysctl_set: true
+    state: present
+    reload: true

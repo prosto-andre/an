@@ -1,0 +1,27 @@
+- name: Be sure nfs package installed
+  become: true
+  ansible.builtin.dnf:
+    name: nfs-utils
+    state: present
+
+- name: Be sure nfs paths exist
+  become: true
+  ansible.builtin.file:
+    dest: "{{ item['path'] }}"
+    owner: "{{ nfs_export_path_owner }}"
+    group: "{{ nfs_export_path_group }}"
+    mode: "0600"
+    state: directory
+  with_items: '{{ nfs_exports }}'
+  when: nfs_exports is defined and nfs_mode == "server"
+
+- name: Be sure /etc/exports configured
+  become: true
+  ansible.builtin.template:
+    src: etc/exports.j2
+    dest: /etc/exports
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart-nfs-server
+  when: nfs_exports is defined and nfs_mode == "server"

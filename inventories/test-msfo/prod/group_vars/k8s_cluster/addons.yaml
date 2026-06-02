@@ -1,0 +1,11 @@
+dashboard_enabled: true
+helm_enabled: true
+metrics_server_enabled: true
+local_volume_provisioner_enabled: false
+ingress_nginx_enabled: true
+ingress_nginx_insecure_port: 8080
+ingress_nginx_secure_port: 8443
+cert_manager_enabled: true
+#cert_manager_trusted_internal_ca: |
+#  -----BEGIN CERTIFICATE-----
+#  -----END CERTIFICATE-----

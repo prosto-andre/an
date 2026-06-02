@@ -1,0 +1,14 @@
+kube_network_plugin: kube-router
+cluster_name: cluster.local
+container_manager: containerd
+containerd_registries_mirrors:
+  - prefix: docker-k8s.nexus-app.rp.local
+    mirrors:
+      - host: https://docker-k8s.nexus-app.rp.local
+        capabilities: ["pull", "resolve"]
+        skip_verify: true
+k8s_image_pull_policy: IfNotPresent
+auto_renew_certificates: true
+auto_renew_certificates_systemd_calendar: "Mon *-*-1,2,3,4,5,6,7 03:{{ groups['kube_control_plane'].index(inventory_hostname) }}0:00"
+supplementary_addresses_in_ssl_keys:
+  - kube-api.prod.local

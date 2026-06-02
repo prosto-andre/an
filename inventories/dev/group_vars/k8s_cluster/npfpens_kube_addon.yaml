@@ -1,0 +1,98 @@
+# Our addons for the cluster
+# Consult playbooks/roles/npfpens_kube_addon/defaults/main.yaml for the format
+npfpens_kube_addon_list:
+  charts:
+    - name: nfs-subdir-external-provisioner # Helm release name
+      repo: https://nexus-app.rp.local/repository/helm-k8s/ # URL of the helm chart
+      chart: nfs-subdir-external-provisioner # Name of the chart
+      valuesvar: npfpens_kube_addon_nfs-subdir-external-provisioner # Name of variable defined in inventory containing values for chart
+      namespace: kube-system # Kubernetes namespace to deploy release
+      privileged: true
+    - name: victoria-metrics-k8s-stack
+      repo: https://nexus-app.rp.local/repository/helm-k8s/
+      chart: victoria-metrics-k8s-stack
+      valuesvar: npfpens_kube_addon_victoria-metrics-k8s-stack
+      namespace: monitoring
+    - name: vector
+      repo: https://nexus-app.rp.local/repository/helm-k8s/
+      chart: vector
+      valuesvar: npfpens_kube_addon_vector
+      namespace: monitoring
+    - name: trivy-operator
+      repo: https://nexus-app.rp.local/repository/helm-k8s/
+      chart: trivy-operator
+      valuesvar: npfpens_kube_addon_trivy-operator
+      namespace: trivy-system
+      privileged: true
+  manifests:
+    - url: https://nexus-app.rp.local/repository/raw-k8s/jaegertracing/jaeger-operator/releases/download/v1.65.0/jaeger-operator.yaml
+      namespace: observability
+      insecure: true
+      privileged: true
+    - var: npfpens_kube_addon_grafana-dashboard-17813
+      namespace: monitoring
+    - var: npfpens_kube_addon_grafana-dashboard-pod-security
+      namespace: monitoring
+  resources:
+    - | # Jaeger simplest instance
+      apiVersion: jaegertracing.io/v1
+      kind: Jaeger
+      metadata:
+        name: simplest
+        namespace: observability
+      spec:
+        ingress:
+          enabled: true
+          hosts:
+            - jaeger.k8s.dev.local
+    - | # Scrape config for trivy-operator metrics
+      apiVersion: operator.victoriametrics.com/v1beta1
+      kind: VMServiceScrape
+      metadata:
+        name: aqua-trivy-operator
+        namespace: trivy-system
+      spec:
+        endpoints:
+          - port: metrics
+        namespaceSelector:
+          matchNames:
+            - trivy-system
+        selector:
+          matchLabels:
+           app.kubernetes.io/instance: trivy-operator
+           app.kubernetes.io/name: trivy-operator
+    - | # Development namespace
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: development
+    - | # Default network policy
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: ingress-default-deny
+        namespace: development
+      spec:
+        ingress:
+          - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: development
+        podSelector: {}
+        policyTypes:
+          - Ingress
+  secrets:
+    - namespace: development # Gitlab docker registry credentials
+      name: gitlab-registry
+      type: docker-registry
+      data:
+        hostname: https://registry.dev.npfpens.ru
+        username: kubernetes
+        password: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          33363665396437373931626536396539306335323234343134313232303437626664653264333664
+          3564623734343530356438316635636439356435616163300a656437616638366230396361343330
+          33363065653966303733326338653038313766633466316461666136333434613932363938356462
+          6637383465653562300a656431343133633939323234613862326538323139636331343337323364
+          30353130383738326632316436363931646638633761326636303065366337613839
+        email: ""

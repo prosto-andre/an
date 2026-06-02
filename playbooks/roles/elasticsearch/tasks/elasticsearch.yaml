@@ -1,0 +1,50 @@
+- name: Be sure Elasticsearch PGP key copied to all es nodes
+  ansible.builtin.copy:
+    content: "{{ elasticsearch_rpm_pgp }}"
+    dest: /tmp/elasticsearch.key
+    mode: "0644"
+    remote_src: false
+
+- name: Be sure Elasticsearch PGP key installed
+  ansible.builtin.rpm_key:
+    key: /tmp/elasticsearch.key
+    fingerprint: "{{ elasticsearch_rpm_pgp_fingerprint }}"
+    state: present
+
+- name: Be sure Elasticsearch rpm package downloaded
+  run_once: true
+  delegate_to: localhost
+  ansible.builtin.get_url:
+    url: "{{ elasticsearch_rpm_url }}"
+    checksum: "{{ elasticsearch_rpm_hash }}"
+    dest: "/tmp/{{ elasticsearch_rpm_url | basename }}"
+    mode: "0644"
+
+- name: Be sure Elasticsearch rpm copied to all es nodes
+  ansible.builtin.copy:
+    src: "/tmp/{{ elasticsearch_rpm_url | basename }}"
+    dest: "/tmp/{{ elasticsearch_rpm_url | basename }}"
+    mode: "0644"
+    remote_src: false
+
+- name: Be sure Elasticsearch installed
+  ansible.builtin.dnf:
+    name: "/tmp/{{ elasticsearch_rpm_url | basename }}"
+    state: installed
+
+- name: Be sure Elasticsearch configured
+  become: true
+  ansible.builtin.template:
+    src: templates/etc/elasticsearch/elasticsearch.yml.j2
+    dest: /etc/elasticsearch/elasticsearch.yml
+    owner: root
+    group: root
+    mode: 0644
+  notify: systemd-restart-elasticsearch
+
+- name: Be sure Elasticsearch service started and enabled
+  become: true
+  ansible.builtin.systemd:
+    name: elasticsearch
+    state: started
+    enabled: true

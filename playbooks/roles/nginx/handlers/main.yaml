@@ -1,0 +1,10 @@
+- name: Validate nginx config
+  command: nginx -t
+  changed_when: false
+  listen: reload nginx
+
+- name: Reload nginx service
+  service:
+    name: nginx
+    state: reloaded
+  listen: reload nginx

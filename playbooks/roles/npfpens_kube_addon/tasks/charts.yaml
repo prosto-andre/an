@@ -1,0 +1,102 @@
+- name: Be sure addons configuration valid (npfpens_kube_addon_list.charts variable)
+  ansible.builtin.fail:
+    msg: "ERR: `npfpens_kube_addon_list.charts` variable invalid in {{ inventory_dir }}.\
+          Please set value in accordance with {{ role_path }}/defaults/main.yaml"
+  when: item.name is not defined or item.repo is not defined or item.chart is not defined or item.namespace is not defined
+  loop: "{{ npfpens_kube_addon_list.charts }}"
+
+- name: Be sure Helm values files exists
+  become: true
+  run_once: true
+  delegate_to: "{{ _active_control_plane_nodes[0] }}"
+  ansible.builtin.template:
+    src: values.yaml.j2
+    dest: "/etc/kubernetes/npfpens_kube_addon.d/{{ item.valuesvar }}.yaml"
+    mode: "0600"
+    owner: root
+  vars:
+    _npfpens_kube_addon_content: "{{ lookup('vars', item.valuesvar) }}"
+  when: item.valuesvar is defined
+  loop: "{{ npfpens_kube_addon_list.charts }}"
+  register: valuesfiles
+
+- name: Be sure Helm values files exists (empty)
+  become: true
+  run_once: true
+  delegate_to: "{{ _active_control_plane_nodes[0] }}"
+  ansible.builtin.template:
+    src: values.yaml.j2
+    dest: "/etc/kubernetes/npfpens_kube_addon.d/{{ item.namespace }}-{{ item.name }}-{{ item.chart }}.yaml"
+    mode: "0600"
+    owner: root
+  vars:
+    _npfpens_kube_addon_content: "# no configuration in inventory"
+  when: item.valuesvar is not defined
+  loop: "{{ npfpens_kube_addon_list.charts }}"
+  register: valuesfilesempty
+
+- name: Be sure Helm values list populated
+  ansible.builtin.set_fact:
+    _npfpens_kube_addon_changed_value_filenames: >-
+      {{
+        _npfpens_kube_addon_changed_value_filenames
+        | default([])
+        + [item.dest | ansible.builtin.basename | ansible.builtin.splitext | first]
+      }}
+  when: item.changed # noqa: no-handler
+  loop: "{{ valuesfiles.results }}"
+
+- name: Be sure Helm values list populated (empty)
+  ansible.builtin.set_fact:
+    _npfpens_kube_addon_changed_value_filenames: >-
+      {{
+        _npfpens_kube_addon_changed_value_filenames
+        | default([])
+        + [item.dest | ansible.builtin.basename | ansible.builtin.splitext | first]
+      }}
+  when: item.changed # noqa: no-handler
+  loop: "{{ valuesfilesempty.results }}"
+
+- name: Be sure addons helm repos added
+  become: true
+  run_once: true
+  delegate_to: "{{ _active_control_plane_nodes[0] }}"
+  environment: "{{ common_proxy_env }}"
+  ansible.builtin.command: "/usr/local/bin/helm --kubeconfig=/etc/kubernetes/admin.conf repo add {{ item.repo | ansible.builtin.b64encode }} {{ item.repo }} --insecure-skip-tls-verify"
+  register: helmrepoadd
+  changed_when: helmrepoadd.rc == 0
+  when: _npfpens_kube_addon_changed_value_filenames is defined and
+        (('valuesvar' in item and item.valuesvar in _npfpens_kube_addon_changed_value_filenames) or
+        ((item.namespace + '-' + item.name + '-' + item.chart) in _npfpens_kube_addon_changed_value_filenames))
+  loop: "{{ npfpens_kube_addon_list.charts }}"
+  notify: helm-repo-update
+
+- name: Be sure handlers are flushed
+  ansible.builtin.meta: flush_handlers
+
+- name: Be sure addons helm release installed
+  become: true
+  run_once: true
+  delegate_to: "{{ _active_control_plane_nodes[0] }}"
+  environment: "{{ common_proxy_env }}"
+  ansible.builtin.command: "/usr/local/bin/helm --kubeconfig=/etc/kubernetes/admin.conf upgrade --install --create-namespace \
+                            --namespace {{ item.namespace }} {{ item.name }} {{ item.repo | ansible.builtin.b64encode }}/{{ item.chart }} \
+                            --values /etc/kubernetes/npfpens_kube_addon.d/{{ _npfpens_kube_addon_valuesfile }}.yaml --insecure-skip-tls-verify"
+  vars:
+    _npfpens_kube_addon_valuesfile: "{{ item.valuesvar | default(item.namespace + '-' + item.name + '-' + item.chart) }}"
+  register: helmupgrade
+  changed_when: helmupgrade.rc == 0
+  when: _npfpens_kube_addon_changed_value_filenames is defined and
+        (('valuesvar' in item and item.valuesvar in _npfpens_kube_addon_changed_value_filenames) or
+        ((item.namespace + '-' + item.name + '-' + item.chart) in _npfpens_kube_addon_changed_value_filenames))
+  loop: "{{ npfpens_kube_addon_list.charts }}"
+
+- name: Be sure chart namespaces set to Privileged PSS if needed
+  become: true
+  run_once: true
+  environment: "{{ common_proxy_env }}"
+  ansible.builtin.command: "/usr/local/bin/kubectl --kubeconfig=/etc/kubernetes/admin.conf label ns {{ item.namespace }} pod-security.kubernetes.io/enforce=privileged"
+  register: kubectlapply
+  changed_when: kubectlapply.rc == 0
+  when: item.privileged is defined and item.privileged
+  loop: "{{ npfpens_kube_addon_list.charts }}"

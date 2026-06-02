@@ -1,0 +1,38 @@
+node:
+  name: {{ inventory_hostname }}
+path:
+  data: /var/lib/elasticsearch
+  logs: /var/log/elasticsearch
+network:
+  host: {{ ansible_default_ipv4.address | default(ansible_all_ipv4_addresses[0]) }}
+http:
+  host: 0.0.0.0
+cluster:
+  name: {{ elasticsearch_cluster_name }}
+  initial_master_nodes:
+{% for host in groups['elasticsearch'] %}
+    - {{ hostvars[host]['inventory_hostname'] }}
+{% endfor %}
+discovery:
+  seed_hosts:
+{% for host in groups['elasticsearch'] %}
+    - {{ hostvars[host]['inventory_hostname'] }}
+{% endfor %}
+xpack:
+  security:
+    enabled: false
+    enrollment:
+      enabled: true
+    http:
+      ssl:
+        enabled: false
+        keystore:
+          path: certs/http.p12
+    transport:
+      ssl:
+        enabled: false
+        verification_mode: certificate
+        keystore:
+          path: certs/transport.p12
+        truststore:
+          path: certs/transport.p12

@@ -1,0 +1,34 @@
+npfpens_kube_addon_vector: |
+  image:
+    repository: docker-k8s.nexus-app.rp.local/timberio/vector
+  role: Agent
+  service:
+   enabled: false
+  customConfig:
+    data_dir: "/var/lib/vector"
+    api:
+      enabled: false
+    sources:
+      kubernetes:
+        type: kubernetes_logs
+    transforms:
+      remap:
+        inputs:
+          - kubernetes
+        type: remap
+        source: |
+          . = map_keys(., recursive: true) -> |key| { replace(key, ".", "_") }
+    sinks:
+      elasticsearch:
+        type: elasticsearch
+        inputs:
+          - remap
+        endpoints:
+          - "http://elastic-1.prod.local:9200"
+          - "http://elastic-2.prod.local:9200"
+          - "http://elastic-3.prod.local:9200"
+        bulk:
+          action: index
+          index: "k8s-prod-%Y-%m-%d"
+  podMonitor:
+    enabled: true
