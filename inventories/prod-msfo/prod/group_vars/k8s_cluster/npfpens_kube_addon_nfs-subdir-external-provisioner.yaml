@@ -1,9 +1,0 @@
-npfpens_kube_addon_nfs-subdir-external-provisioner: |
-  image:
-    repository: docker-k8s.nexus-app.rp.local/sig-storage/nfs-subdir-external-provisioner
-    tag: v4.0.2
-  nfs:
-    server: 10.91.23.206
-    path: /drbd/nfs
-  storageClass:
-    defaultClass: true

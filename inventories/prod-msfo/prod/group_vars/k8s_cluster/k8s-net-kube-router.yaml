@@ -1,3 +1,0 @@
-kube_router_version: v2.4.1
-kube_router_run_service_proxy: true
-kube_router_enable_metrics: true

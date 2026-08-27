@@ -26,14 +26,18 @@ all:
         msfo-dev-kms-01:
 
     kube_node:
+      vars:
+        node_labels:
+          node-role.kubernetes.io/development: ""
       hosts:
         msfo-dev-kwk-01:
         msfo-dev-kwk-02:
+
+    calico_rr:
+      hosts: {}
 
     k8s_cluster:
       children:
         kube_control_plane:
         kube_node:
-
-    calico_rr:
-      hosts: {}
+        calico_rr:

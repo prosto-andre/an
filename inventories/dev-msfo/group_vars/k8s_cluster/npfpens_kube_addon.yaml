@@ -1,0 +1,5 @@
+npfpens_kube_addon_list:
+  charts: []
+  manifests: []
+  resources: []
+  secrets: []
