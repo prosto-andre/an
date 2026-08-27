@@ -1,0 +1,39 @@
+all:
+  hosts:
+    msfo-dev-kms-01:
+      ansible_host: 10.91.29.87
+      ip: 10.91.29.87
+      access_ip: 10.91.29.87
+      etcd_member_name: etcd1
+
+    msfo-dev-kwk-01:
+      ansible_host: 10.91.29.88
+      ip: 10.91.29.88
+      access_ip: 10.91.29.88
+
+    msfo-dev-kwk-02:
+      ansible_host: 10.91.29.89
+      ip: 10.91.29.89
+      access_ip: 10.91.29.89
+
+  children:
+    kube_control_plane:
+      hosts:
+        msfo-dev-kms-01:
+
+    etcd:
+      hosts:
+        msfo-dev-kms-01:
+
+    kube_node:
+      hosts:
+        msfo-dev-kwk-01:
+        msfo-dev-kwk-02:
+
+    k8s_cluster:
+      children:
+        kube_control_plane:
+        kube_node:
+
+    calico_rr:
+      hosts: {}

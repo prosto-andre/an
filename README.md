@@ -281,3 +281,185 @@ kubespray /mnt/playbooks/kubespray_remove_node.yaml -i /mnt/inventories/dev --be
 ```bash
 kubespray /mnt/playbooks/kubespray_upgrade_cluster.yaml -i /mnt/inventories/dev --become --become-user=root -e kube_version=vX.YY.Z
 ```
+# Linux Update Playbook
+
+## Назначение
+
+Playbook `linux_update.yaml` предназначен для централизованного обновления Linux-серверов с помощью Ansible через GitLab CI/CD.
+
+Поддерживаемые операционные системы:
+
+* Rocky Linux
+* CentOS
+* RHEL
+* Ubuntu
+* Debian
+
+## Принцип работы
+
+Playbook выполняет следующие действия:
+
+1. Определяет тип операционной системы целевого сервера.
+2. Выполняет обновление пакетов:
+
+   * Для Rocky/CentOS/RHEL используется `dnf`.
+   * Для Ubuntu/Debian используется `apt`.
+3. Определяет необходимость перезагрузки сервера после обновления.
+4. При необходимости выполняет автоматическую перезагрузку.
+5. Ожидает восстановления доступности сервера после перезагрузки.
+
+## Безопасность обновлений
+
+Для минимизации рисков обновление выполняется последовательно.
+
+Используется параметр:
+
+```yaml
+serial: 1
+```
+
+Это означает, что одновременно обновляется только один сервер.
+
+Пример:
+
+```text
+server-01
+↓
+server-02
+↓
+server-03
+```
+
+Следующий сервер начинает обновляться только после полного завершения обработки предыдущего.
+
+## Группы Inventory
+
+Playbook работает с группой:
+
+```yaml
+linux_update
+```
+
+Состав группы определяется отдельно для каждого окружения.
+
+### DEV
+
+```text
+inventories/dev/hosts.yaml
+```
+
+Пример:
+
+```yaml
+linux_update:
+  hosts:
+    redis-uat-01.dev.local:
+    nginx-in.dev.local:
+```
+
+### PROD
+
+```text
+inventories/prod/hosts.yaml
+```
+
+Пример:
+
+```yaml
+linux_update:
+  hosts:
+    nginx-01.prod.local:
+    elastic-1.prod.local:
+    elastic-2.prod.local:
+    elastic-3.prod.local:
+```
+
+## GitLab CI/CD
+
+Для каждого окружения используются отдельные Job.
+
+### DEV
+
+Проверка:
+
+```text
+test_linux_update_dev
+```
+
+Обновление:
+
+```text
+deploy_linux_update_dev
+```
+
+### PROD
+
+Проверка:
+
+```text
+test_linux_update_prod
+```
+
+Обновление:
+
+```text
+deploy_linux_update_prod
+```
+
+## Проверка обновлений
+
+Перед выполнением обновления рекомендуется запускать проверочную Job:
+
+```text
+test_linux_update_dev
+```
+
+или
+
+```text
+test_linux_update_prod
+```
+
+Проверка выполняется в режиме:
+
+```bash
+ansible-playbook --check
+```
+
+и позволяет оценить результат без внесения изменений в систему.
+
+## Автоматическая перезагрузка
+
+После установки обновлений Playbook автоматически определяет необходимость перезагрузки.
+
+Для Debian/Ubuntu используется:
+
+```text
+/var/run/reboot-required
+```
+
+Для Rocky/CentOS/RHEL используется:
+
+```bash
+needs-restarting -r
+```
+
+Если перезагрузка требуется, сервер автоматически перезагружается и Ansible ожидает восстановления SSH-доступности.
+
+## Ограничения
+
+В группу `linux_update` не рекомендуется включать:
+
+* Kubernetes Control Plane Nodes
+* Kubernetes Worker Nodes
+
+Для Kubernetes рекомендуется использовать отдельный процесс обновления с применением:
+
+```bash
+kubectl cordon
+kubectl drain
+reboot
+kubectl uncordon
+```
+
+что позволяет избежать нарушения работы кластера во время обновления узлов.

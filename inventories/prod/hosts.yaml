@@ -47,3 +47,8 @@ all:
       hosts:
         nginx-01.prod.local:
           ansible_host: 10.91.21.201
+
+    linux_update:
+      hosts:
+    #    postgresql-tni.rp.local:
+        redis-uat-01.dev.local:

@@ -39,3 +39,8 @@ all:
       hosts:
         nginx-in.dev.local:
           ansible_host: 10.91.23.129
+    linux_update:
+      hosts:
+        zabbix-server.rp.local:
+        redis-uat-01.dev.local:
+        6 

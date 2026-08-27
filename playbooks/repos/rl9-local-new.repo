@@ -1,0 +1,77 @@
+[local-appstream]
+name=Rocky Linux 9 AppStream (local)
+baseurl=http://localrepo.rp.local/repos/rockylinux/9/appstream/
+gpgcheck=0
+enabled=1
+
+[local-base]
+name=Rocky Linux 9 BaseOS (local)
+baseurl=http://localrepo.rp.local/repos/rockylinux/9/baseos/
+gpgcheck=0
+enabled=1
+
+[local-cbr]
+name=Rocky Linux 9 CBR (local)
+baseurl=http://localrepo.rp.local/repos/rockylinux/9/cbr/
+gpgcheck=0
+enabled=0
+
+[local-extras]
+name=Rocky Linux 9 Extras (local)
+baseurl=http://localrepo.rp.local/repos/rockylinux/9/extras/
+gpgcheck=0
+enabled=1
+
+[local-highavailability]
+name=Rocky Linux 9 HighAvailability (local)
+baseurl=http://localrepo.rp.local/repos/rockylinux/9/highavailability/
+gpgcheck=0
+enabled=0
+
+[local-epel]
+name=Extra Packages for Enterprise Linux 9 (local)
+baseurl=http://localrepo.rp.local/repos/epel/el9/
+gpgcheck=0
+enabled=1
+
+[local-mariadb]
+name=MariaDB (local)
+baseurl=http://localrepo.rp.local/repos/mariadb/el9/
+gpgcheck=0
+enabled=1
+
+[local-nginx]
+name=nginx (local)
+baseurl=http://localrepo.rp.local/repos/nginx/el9/
+gpgcheck=0
+enabled=0
+
+[local-zabbix]
+name=Rocky Linux 9 BaseOS (local)
+baseurl=http://localrepo.rp.local/repos/zabbix/zabbix/
+gpgcheck=0
+enabled=1
+
+[local-pgdg-common]
+name=PostgreSQL common RPMs for RHEL / Rocky / AlmaLinux $releasever - $basearch
+baseurl=http://localrepo.rp.local/repos/pgdg-common/pgdg-common
+gpgcheck=0
+enabled=1
+
+[local-pgdg-rhel9-extras]
+name=Extra packages to support some RPMs in the PostgreSQL RPM repo RHEL / Rocky / AlmaLinux $releasever - $basearch
+baseurl=http://localrepo.rp.local/repos/pgdg-rhel9-extras/pgdg-rhel9-extras
+gpgcheck=0
+enabled=1
+
+[local-pgdg16-el9]
+name=PostgreSQL 16 for RHEL / Rocky / AlmaLinux $releasever - $basearch
+baseurl=http://localrepo.rp.local/repos/pgdg16/el9
+gpgcheck=0
+enabled=1
+
+[local-pgdg17-el9]
+name=PostgreSQL 17 for RHEL / Rocky / AlmaLinux $releasever - $basearch
+baseurl=http://localrepo.rp.local/repos/pgdg17/pgdg17-el9
+gpgcheck=0
+enabled=1

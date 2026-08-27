@@ -1,0 +1,88 @@
+- name: Update Linux servers
+  hosts: linux_update
+  become: true
+  serial: 1
+  gather_facts: true
+
+  tasks:
+    - name: Create repo backup directory on Rocky/CentOS/RHEL
+      ansible.builtin.file:
+        path: /etc/yum.repos.d/backup
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      check_mode: false
+      when: ansible_os_family == "RedHat"
+
+    - name: Backup old repo files on Rocky/CentOS/RHEL
+      ansible.builtin.shell: |
+        if ls /etc/yum.repos.d/*.repo >/dev/null 2>&1; then
+          mv /etc/yum.repos.d/*.repo /etc/yum.repos.d/backup/
+        fi
+      args:
+        executable: /bin/bash
+      check_mode: false
+      when: ansible_os_family == "RedHat"
+
+    - name: Copy local Rocky repo file
+      ansible.builtin.copy:
+        src: repos/rl9-local-new.repo
+        dest: /etc/yum.repos.d/rl9-local-new.repo
+        owner: root
+        group: root
+        mode: '0644'
+      check_mode: false
+      when: ansible_os_family == "RedHat"
+
+    - name: Clean dnf cache on Rocky/CentOS/RHEL
+      ansible.builtin.command: dnf clean all
+      changed_when: false
+      check_mode: false
+      when: ansible_os_family == "RedHat"
+
+    - name: Update packages on Rocky/CentOS/RHEL
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+        update_cache: true
+      register: update_result
+      when: ansible_os_family == "RedHat"
+
+    - name: Show updated packages on Rocky/CentOS/RHEL
+      ansible.builtin.debug:
+        var: update_result.results
+      when:
+        - ansible_os_family == "RedHat"
+        - update_result is defined
+        - update_result.changed
+
+    - name: Update packages on Ubuntu/Debian
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+      register: apt_update_result
+      when: ansible_os_family == "Debian"
+
+    - name: Check reboot required on Ubuntu/Debian
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_required_debian
+      when: ansible_os_family == "Debian"
+
+    - name: Check reboot required on Rocky/CentOS/RHEL
+      ansible.builtin.command: dnf needs-restarting -r
+      register: reboot_required_redhat
+      failed_when: false
+      changed_when: false
+      when: ansible_os_family == "RedHat"
+
+    - name: Reboot if required
+      ansible.builtin.reboot:
+        reboot_timeout: 900
+        connect_timeout: 30
+        test_command: whoami
+      when: >
+        (ansible_os_family == "Debian" and reboot_required_debian.stat.exists)
+        or
+        (ansible_os_family == "RedHat" and reboot_required_redhat.rc == 1)
